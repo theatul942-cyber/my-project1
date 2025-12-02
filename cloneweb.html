@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ShopBox — Your Store</title>
+
+  <style>
+    :root{
+      --brand:#1f6feb;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --bg:#f3f4f6;
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:#0f172a}
+
+    header{
+      background:linear-gradient(90deg,var(--brand),#7cc1ff);
+      color:white;padding:18px;
+      display:flex;align-items:center;gap:16px;
+    }
+    .logo{font-weight:800;font-size:22px}
+    .search{flex:1;display:flex}
+    .search input{flex:1;padding:10px;border-radius:6px 0 0 6px;border:none;}
+    .search button{padding:10px 14px;border-radius:0 6px 6px 0;border:none;background:#0b63d6;color:white;}
+
+    .container{
+      max-width:1200px;margin:20px auto;
+      display:grid;grid-template-columns:1fr 320px;gap:20px;
+      padding:0 20px;
+    }
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
+    .card{
+      background:white;padding:12px;border-radius:10px;
+      box-shadow:0 5px 10px rgba(0,0,0,0.1);
+      display:flex;flex-direction:column;gap:8px;
+    }
+    .card img{width:100%;height:170px;object-fit:cover;border-radius:6px}
+    .title{font-weight:600}
+    .desc{font-size:13px;color:var(--muted)}
+    .meta{display:flex;justify-content:space-between;margin-top:auto}
+    .price{font-size:18px;font-weight:700}
+    .btn{
+      padding:8px 10px;background:var(--brand);
+      color:white;border:none;border-radius:8px;cursor:pointer;
+    }
+
+    /* Cart */
+    .cart{
+      background:white;padding:14px;border-radius:12px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.1);
+      height:fit-content;
+    }
+    .cart-items{max-height:350px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+    .cart-item{display:flex;gap:10px;}
+    .cart-item img{width:60px;height:60px;object-fit:cover;border-radius:6px}
+
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ShopBox</div>
+  <div class="search">
+    <input id="search" placeholder="Search..." />
+    <button id="searchBtn">Search</button>
+  </div>
+  <div style="background:#ffffff33;padding:6px 12px;border-radius:8px" id="cartCount">Cart: 0</div>
+</header>
+
+<div class="container">
+  <main>
+    <div id="products" class="grid"></div>
+  </main>
+
+  <aside class="cart">
+    <h3>Your Cart</h3>
+    <div class="cart-items" id="cartItems">
+      <div style="color:gray;font-size:14px">No items yet.</div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:15px">
+      <div>Subtotal</div>
+      <div id="subTotal">₹0</div>
+    </div>
+
+    <button class="btn" style="width:100%;margin-top:15px">Checkout</button>
+  </aside>
+</div>
+
+<script>
+  // REAL PRODUCTS WITH YOUR OWN IMAGES
+  const productsData = [
+    // ---- YOUR AVAILABLE IMAGE PRODUCTS ----
+    { id: 1, title: "Android Samsung Phone", price: 57999, img: "Samsungphone.jpg", desc: "Samsung flagship 5G smartphone." },
+    { id: 2, title: "Apple iPhone 15", price: 84999, img: "iphone.webp", desc: "iPhone series with A-series chip." },
+    { id: 3, title: "ASUS Gaming Laptop", price: 89999, img: "Asus.jpeg", desc: "Powerful RTX graphics gaming laptop." },
+    { id: 4, title: "Apple MacBook Air", price: 112999, img: "Macbook.webp", desc: "M-series chip, ultra lightweight laptop." },
+    { id: 5, title: "Wireless Headphones", price: 7999, img: "headphone.webp", desc: "Noise cancellation, 30hr battery life." },
+    { id: 6, title: "Smartwatch Series X", price: 5999, img: "Smartwatch'.webp", desc: "Fitness tracking, AMOLED display." },
+    { id: 7, title: "Portable Bluetooth Speaker", price: 2499, img: "speaker.avif", desc: "Deep bass, 12hr battery." },
+    { id: 8, title: "Fast Wireless Charger", price: 1299, img: "Charger.webp", desc: "15W fast charging pad." },
+    { id: 9, title: "Premium Accessory", price: 1999, img: "a.webp", desc: "High-quality premium tech accessory." }
+  ];
+
+  const state = { cart: [] };
+  const $products = document.getElementById("products");
+  const $cartItems = document.getElementById("cartItems");
+  const $subTotal = document.getElementById("subTotal");
+  const $cartCount = document.getElementById("cartCount");
+
+  function formatPrice(p){
+    return "₹" + p.toLocaleString("en-IN");
+  }
+
+  function renderProducts(){
+    $products.innerHTML = "";
+    productsData.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${p.img}" onerror="this.src='https://via.placeholder.com/200x150'">
+        <div class="title">${p.title}</div>
+        <div class="desc">${p.desc}</div>
+        <div class="meta">
+          <div class="price">${formatPrice(p.price)}</div>
+          <button class="btn" onclick="addToCart(${p.id})">Add</button>
+        </div>
+      `;
+      $products.appendChild(card);
+    });
+  }
+
+  function addToCart(id){
+    const prod = productsData.find(x => x.id === id);
+    const item = state.cart.find(x => x.id === id);
+    if(item) item.qty++;
+    else state.cart.push({ ...prod, qty: 1 });
+    renderCart();
+  }
+
+  function renderCart(){
+    $cartItems.innerHTML = "";
+    let total = 0;
+
+    state.cart.forEach(item=>{
+      total += item.price * item.qty;
+
+      const el = document.createElement("div");
+      el.className = "cart-item";
+
+      el.innerHTML = `
+        <img src="${item.img}" onerror="this.src='https://via.placeholder.com/80'">
+        <div style="flex:1">
+          <div>${item.title}</div>
+          <div style="font-size:12px;color:gray">${formatPrice(item.price)}</div>
+        </div>
+        <div>Qty: ${item.qty}</div>
+      `;
+      $cartItems.appendChild(el);
+    });
+
+    $subTotal.textContent = formatPrice(total);
+    $cartCount.textContent = "Cart: " + state.cart.reduce((s, a) => s + a.qty, 0);
+  }
+
+  renderProducts();
+</script>
+
+</body>
+</html>
